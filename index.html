@@ -1,0 +1,193 @@
+```html
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>익명 채팅방</title>
+
+<style>
+body {
+    margin: 0;
+    font-family: sans-serif;
+    display: flex;
+    height: 100vh;
+}
+
+/* 왼쪽 이미지 영역 */
+#left {
+    width: 50%;
+    background: black;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+#left img {
+    max-width: 100%;
+    max-height: 100%;
+}
+
+/* 오른쪽 채팅 영역 */
+#right {
+    width: 50%;
+    display: flex;
+    flex-direction: column;
+    background: #e5ddd5;
+}
+
+/* 채팅창 */
+#chat-box {
+    flex: 1;
+    overflow-y: scroll;
+    padding: 10px;
+}
+
+/* 메시지 */
+.message {
+    background: white;
+    margin: 10px;
+    padding: 10px;
+    border-radius: 10px;
+    max-width: 70%;
+}
+
+/* 이름 */
+.name {
+    font-size: 12px;
+    font-weight: bold;
+}
+
+/* 시간 */
+.time {
+    font-size: 10px;
+    color: gray;
+}
+
+/* 입력 영역 */
+#input-area {
+    display: flex;
+    padding: 10px;
+    background: white;
+    gap: 5px;
+}
+
+#name {
+    width: 80px;
+}
+
+#msg {
+    flex: 1;
+}
+
+input {
+    padding: 10px;
+    border-radius: 10px;
+    border: 1px solid #ccc;
+}
+
+button {
+    padding: 10px;
+    border-radius: 10px;
+    border: none;
+    background: #25D366;
+    color: white;
+}
+</style>
+</head>
+
+<body>
+
+<!-- 왼쪽 -->
+<div id="left">
+    <img src="https://via.placeholder.com/500" alt="이미지">
+</div>
+
+<!-- 오른쪽 -->
+<div id="right">
+    <div id="chat-box"></div>
+
+    <div id="input-area">
+        <input id="name" placeholder="닉네임" maxlength="12">
+        <input id="msg" placeholder="메시지 입력">
+        <button onclick="send()">전송</button>
+    </div>
+</div>
+
+<!-- Firebase -->
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
+
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyAeu-RqEZCtssVoSNR8yQUmKewOxj93TJk",
+  authDomain: "pyhok-96963.firebaseapp.com",
+  databaseURL: "https://pyhok-96963-default-rtdb.firebaseio.com",
+  projectId: "pyhok-96963",
+  storageBucket: "pyhok-96963.firebasestorage.app",
+  messagingSenderId: "950464894300",
+  appId: "1:950464894300:web:c0b4ab79699858e2b05d99"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+
+function send() {
+    let name = document.getElementById("name").value;
+    let text = document.getElementById("msg").value;
+
+    if (name.trim() === "" || name.length > 12) {
+        alert("닉네임 1~12글자!");
+        return;
+    }
+
+    if (text.trim() === "") return;
+
+    db.ref("chat").push({
+        name: name,
+        message: text,
+        time: Date.now()
+    });
+
+    document.getElementById("msg").value = "";
+}
+
+document.getElementById("msg").addEventListener("keypress", function(e) {
+    if (e.key === "Enter") send();
+});
+
+db.ref("chat").on("child_added", function(data) {
+    let msg = data.val();
+    let key = data.key;
+
+    let now = Date.now();
+    let week = 7 * 24 * 60 * 60 * 1000;
+
+    if (now - msg.time > week) {
+        db.ref("chat/" + key).remove();
+        return;
+    }
+
+    let date = new Date(msg.time);
+    let timeString = date.toLocaleString("ko-KR", {
+        timeZone: "Asia/Seoul"
+    });
+
+    let div = document.createElement("div");
+    div.className = "message";
+
+    div.innerHTML = `
+        <div class="name">${msg.name}</div>
+        <div>${msg.message}</div>
+        <div class="time">${timeString}</div>
+    `;
+
+    document.getElementById("chat-box").appendChild(div);
+
+    let box = document.getElementById("chat-box");
+    box.scrollTop = box.scrollHeight;
+});
+</script>
+
+</body>
+</html>
+```
